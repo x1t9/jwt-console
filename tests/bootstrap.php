@@ -37,4 +37,5 @@ if ( ! function_exists( 'sanitize_text_field' ) ) {
 }
 
 require __DIR__ . '/../includes/class-jwt-auth-helpers.php';
+require __DIR__ . '/../includes/class-jwt-auth-authority.php';
 require __DIR__ . '/../admin/class-jwt-auth-admin.php';

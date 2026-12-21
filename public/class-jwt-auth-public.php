@@ -109,7 +109,8 @@ class Jwt_Auth_Public {
 	public function __construct( string $plugin_name, string $version ) {
 		$this->plugin_name = $plugin_name;
 		$this->version     = $version;
-		$this->namespace   = $this->plugin_name . '/v' . intval( $this->version );
+		// REST namespace is a stable API version, independent of plugin version.
+		$this->namespace   = $this->plugin_name . '/v1';
 	}
 
 	// -------------------------------------------------------------------------
@@ -369,10 +370,29 @@ class Jwt_Auth_Public {
 			return $user;
 		}
 
+		/*
+		 * Authority guard: on bypassed routes (default /wp-json/easy-mcp-ai/),
+		 * with site-wide JWT authority off, or on CORS preflight, a token that
+		 * is not a 3-segment JWT is not ours to reject (e.g. an OAuth2/opaque
+		 * bearer token for Easy MCP AI). Downstream auth still applies.
+		 */
+		$skip_guard = class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard( $requested_url );
+		if ( $skip_guard ) {
+			[ $raw_token ] = sscanf( $auth_header, 'Bearer %s' );
+			if ( ! $raw_token || 3 !== count( explode( '.', (string) $raw_token ) ) ) {
+				return $user;
+			}
+		}
+
 		/** Validate the token. */
 		$token = $this->validate_token( new WP_REST_Request(), $auth_header );
 
 		if ( is_wp_error( $token ) ) {
+			if ( $skip_guard ) {
+				// Valid JWTs still authenticate above; invalid/foreign tokens
+				// on skipped routes are left to the downstream plugin.
+				return $user;
+			}
 			if ( 'jwt_auth_no_auth_header' !== $token->get_error_code() ) {
 				/** Store the error so rest_pre_dispatch can return it. */
 				$this->jwt_error = $token;
@@ -543,6 +563,12 @@ class Jwt_Auth_Public {
 	 */
 	public function rest_pre_dispatch( $request ) {
 		if ( is_wp_error( $this->jwt_error ) ) {
+			$route  = is_object( $request ) && method_exists( $request, 'get_route' ) ? (string) $request->get_route() : '';
+			$method = is_object( $request ) && method_exists( $request, 'get_method' ) ? (string) $request->get_method() : '';
+			if ( class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard( $route, $method ) ) {
+				$this->jwt_error = null;
+				return $request;
+			}
 			return $this->jwt_error;
 		}
 

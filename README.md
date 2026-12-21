@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![WordPress](https://img.shields.io/badge/WordPress-5.0%2B-blue?logo=wordpress)](https://wordpress.org)
 [![PHP](https://img.shields.io/badge/PHP-8.0%2B-purple?logo=php)](https://php.net)
-[![Version](https://img.shields.io/badge/version-0.1-green)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-green)](CHANGELOG.md)
 
 ---
 

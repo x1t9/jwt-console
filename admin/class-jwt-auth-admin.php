@@ -219,9 +219,13 @@ class Jwt_Auth_Admin
                 ]
             );
 
+            if (class_exists('Jwt_Auth_Authority')) {
+                $settings = array_merge(Jwt_Auth_Authority::settings(), is_array($settings) ? $settings : []);
+            }
             return new WP_REST_Response(
                 [
                     'jwt_auth_options' => $settings,
+                    'easy_mcp_ai_bypassed' => class_exists('Jwt_Auth_Authority') ? Jwt_Auth_Authority::mcp_endpoint_bypassed() : false,
                 ],
                 200
             );
@@ -322,6 +326,11 @@ class Jwt_Auth_Admin
             'woo_sync_to_firebase'       => ['type' => 'bool'],
             'firestore_enabled'          => ['type' => 'bool'],
             'firestore_sync_user_meta'   => ['type' => 'bool'],
+            'sitewide_jwt_enabled'       => ['type' => 'bool'],
+            'jwt_bypass_enabled'         => ['type' => 'bool'],
+            'jwt_bypass_paths'           => ['type' => 'bypass_paths'],
+            'preserve_other_jwt_flows'   => ['type' => 'bool'],
+            'jwt_debug_logging'          => ['type' => 'bool'],
         ];
 
         $allowed_providers = ['google', 'facebook', 'apple', 'twitter', 'github', 'yahoo', 'microsoft', 'phone'];
@@ -339,7 +348,15 @@ class Jwt_Auth_Admin
                     $sanitized[ $key ] = max( isset( $def['min'] ) ? $def['min'] : 0, (int) $v );
                     break;
                 case 'bool':
-                    $sanitized[ $key ] = (bool) $v;
+                    $sanitized[ $key ] = class_exists( 'Jwt_Auth_Authority' )
+                        ? Jwt_Auth_Authority::to_bool( $v )
+                        : (bool) $v;
+                    break;
+                case 'bypass_paths':
+                    $rows              = is_array( $v ) ? $v : preg_split( '/\r\n|\r|\n/', (string) $v );
+                    $sanitized[ $key ] = class_exists( 'Jwt_Auth_Authority' )
+                        ? Jwt_Auth_Authority::sanitize_paths( $rows )
+                        : array_values( array_filter( array_map( 'sanitize_text_field', $rows ) ) );
                     break;
                 case 'enum':
                     $sanitized[ $key ] = in_array( $v, $def['values'], true ) ? $v : $def['values'][0];
@@ -806,7 +823,13 @@ class Jwt_Auth_Admin
                 'type' => 'object',
                 'default' => [
                     'share_data' => false,
+                    'sitewide_jwt_enabled' => true,
+                    'jwt_bypass_enabled' => true,
+                    'jwt_bypass_paths' => ['/wp-json/easy-mcp-ai/'],
+                    'preserve_other_jwt_flows' => true,
+                    'jwt_debug_logging' => false,
                 ],
+                'sanitize_callback' => [self::class, 'sanitize_settings'],
                 'show_in_rest' => [
                     'schema' => [
                         'type' => 'object',

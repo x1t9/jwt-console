@@ -116,14 +116,15 @@ class Jwt_Auth_Third_Party_Jwt {
 			);
 		}
 
+		$skip_guard = class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard();
 		$payload = $this->validate_third_party_token( $token, $provider );
 		if ( is_wp_error( $payload ) ) {
-			return $payload;
+			return $skip_guard ? $user : $payload;
 		}
 
 		$user_id = $this->resolve_or_create_user( $payload, $provider );
 		if ( is_wp_error( $user_id ) ) {
-			return $user_id;
+			return $skip_guard ? $user : $user_id;
 		}
 
 		$user = get_user_by( 'id', $user_id );

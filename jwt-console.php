@@ -12,7 +12,7 @@
  * Plugin Name: JWT Console
  * Plugin URI:  https://github.com/x1t9/jwt-console
  * Description: Complete JWT + Firebase + OAuth + API Key authentication and token management console for WordPress REST API. All features free under MIT license.
- * Version:     0.1
+ * Version:     2.2.0
  * Requires PHP: 7.4
  * Author:      x1t9
  * Author URI:  https://github.com/x1t9
