@@ -5,7 +5,7 @@ Tags: jwt, firebase, oauth, api-key, rest-api
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1
+Stable tag: 2.2.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -246,6 +246,11 @@ Yes. Pass an email address in the `username` field of `POST /wp-json/jwt-auth/v1
 Either set `jwt_auth_protection_mode` to `full` (protects everything), use `selective` mode with your route pattern, or simply use `is_user_logged_in()` as your endpoint's `permission_callback` — the JWT middleware sets the current user automatically.
 
 == Changelog ==
+
+= 2.2.0 =
+* Fix jwt_auth_invalid_token ("Wrong number of segments") blocking bypassed routes such as /wp-json/easy-mcp-ai/v1/mcp.
+* Add Site-Wide JWT Authority and JWT/Auth Bypass dashboard toggles with configurable bypass paths (default /wp-json/easy-mcp-ai/). Bypass only skips JWT Console rejection; downstream authentication still applies.
+
 
 = 2.0.0 =
 * Complete rewrite — see CHANGELOG.md for full details

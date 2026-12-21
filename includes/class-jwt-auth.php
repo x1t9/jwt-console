@@ -87,7 +87,7 @@ class Jwt_Auth {
 	 */
 	public function __construct() {
 		$this->plugin_name = 'jwt-console';
-		$this->version     = '1.3.0';
+		$this->version     = '2.2.0';
 
 		$this->load_dependencies();
 		$this->define_public_hooks();
@@ -149,6 +149,9 @@ class Jwt_Auth {
 		/** Static helper utilities. */
 		require_once $base . 'includes/class-jwt-auth-helpers.php';
 
+		/** Site-wide JWT authority / route-bypass guard. */
+		require_once $base . 'includes/class-jwt-auth-authority.php';
+
 		/** Token lifecycle management (issue, refresh, revoke). */
 		require_once $base . 'includes/class-jwt-auth-token-manager.php';
 
@@ -209,10 +212,13 @@ class Jwt_Auth {
 		$this->loader->add_filter( 'rest_api_init', $plugin_public, 'add_cors_support' );
 		$this->loader->add_filter( 'rest_pre_dispatch', $plugin_public, 'rest_pre_dispatch', 10, 2 );
 		$this->loader->add_filter( 'determine_current_user', $plugin_public, 'determine_current_user' );
+		// Clear only our own invalid-token rejection on bypassed routes.
+		$this->loader->add_filter( 'rest_authentication_errors', 'Jwt_Auth_Authority', 'filter_authentication_errors', 99 );
 
 		// REST API route protection (allow-list / block-list enforcement).
 		$protection = Jwt_Auth_Protection::get_instance();
 		$this->loader->add_filter( 'rest_pre_dispatch', $protection, 'check_protection', 5, 3 );
+		$this->loader->add_filter( 'rest_authentication_errors', $protection, 'check_guest_access', 20 );
 		$this->loader->add_action( 'rest_api_init', $protection, 'register_admin_routes' );
 
 		// Rate limiter.

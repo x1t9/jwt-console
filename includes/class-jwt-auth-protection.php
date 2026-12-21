@@ -186,6 +186,13 @@ class Jwt_Auth_Protection {
 			return $result;
 		}
 
+		// Authority bypass (e.g. Easy MCP AI): skip JWT Console's own
+		// auth requirement; the downstream plugin still authenticates.
+		// Explicitly disabled endpoints above remain disabled.
+		if ( class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard( $route, $request->get_method() ) ) {
+			return $result;
+		}
+
 		// --- Protection-mode checks ---
 		$auth_required = false;
 
@@ -241,6 +248,10 @@ class Jwt_Auth_Protection {
 		$route = $this->get_current_rest_route();
 
 		if ( null !== $route && $this->is_route_whitelisted( $route ) ) {
+			return $error;
+		}
+
+		if ( class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard( (string) $route ) ) {
 			return $error;
 		}
 

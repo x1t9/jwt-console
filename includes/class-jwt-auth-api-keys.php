@@ -360,6 +360,7 @@ class Jwt_Auth_Api_Keys {
 		if ( $user ) {
 			return $user;
 		}
+		$skip_guard = class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::should_skip_guard();
 
 		$api_key = $this->extract_api_key_from_request();
 
@@ -385,6 +386,9 @@ class Jwt_Auth_Api_Keys {
 		);
 
 		if ( ! $record ) {
+			if ( $skip_guard ) {
+				return $user;
+			}
 			return new WP_Error(
 				'jwt_auth_invalid_api_key',
 				__( 'Invalid API key.', 'jwt-console' ),
@@ -405,6 +409,9 @@ class Jwt_Auth_Api_Keys {
 					}
 				}
 				if ( ! $allowed ) {
+					if ( $skip_guard ) {
+						return $user;
+					}
 					return new WP_Error(
 						'jwt_auth_api_key_forbidden',
 						__( 'API key does not have permission to access this route.', 'jwt-console' ),

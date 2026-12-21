@@ -50,6 +50,13 @@ $allow_email = (bool) get_option( 'jwt_auth_allow_email_login', true );
 $protection_mode = get_option( 'jwt_auth_protection_mode', 'disabled' );
 $disable_guests  = (bool) get_option( 'jwt_auth_disable_rest_for_guests', false );
 $disable_rest    = (bool) get_option( 'jwt_auth_disable_rest_api', false );
+$authority       = class_exists( 'Jwt_Auth_Authority' ) ? Jwt_Auth_Authority::settings() : [];
+$sitewide_jwt    = $authority['sitewide_jwt_enabled'] ?? true;
+$bypass_enabled  = $authority['jwt_bypass_enabled'] ?? true;
+$bypass_paths    = $authority['jwt_bypass_paths'] ?? [ '/wp-json/easy-mcp-ai/' ];
+$preserve_flows  = $authority['preserve_other_jwt_flows'] ?? true;
+$jwt_debug_log   = $authority['jwt_debug_logging'] ?? false;
+$mcp_bypassed    = class_exists( 'Jwt_Auth_Authority' ) && Jwt_Auth_Authority::mcp_endpoint_bypassed();
 
 $whitelist_arr = json_decode( (string) get_option( 'jwt_auth_whitelisted_routes', '' ), true );
 if ( ! is_array( $whitelist_arr ) ) {
@@ -657,7 +664,21 @@ $firestore_meta = (bool) get_option( 'jwt_auth_firestore_sync_user_meta', false 
 												</div>
 											</div>
 										</div>
-										<div class="col-md-4">
+										<div class="col-12"><hr><h6 class="fw-bold"><?php esc_html_e( 'JWT Authority & Route Bypass', 'jwt-console' ); ?></h6>
+										<p class="small text-secondary"><?php esc_html_e( 'Bypass only skips JWT Console rejection so another plugin (e.g. Easy MCP AI) can run its own authentication. It never grants access by itself.', 'jwt-console' ); ?>
+										<span class="badge <?php echo $mcp_bypassed ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo esc_html( $mcp_bypassed ? __( '/wp-json/easy-mcp-ai/v1/mcp: bypassed', 'jwt-console' ) : __( '/wp-json/easy-mcp-ai/v1/mcp: not bypassed', 'jwt-console' ) ); ?></span></p></div>
+									<div class="col-md-6">
+										<div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="jwt_sitewide_jwt_enabled" <?php checked( $sitewide_jwt, true ); ?>><label class="form-check-label" for="jwt_sitewide_jwt_enabled"><?php esc_html_e( 'Site-Wide JWT Authority', 'jwt-console' ); ?></label></div>
+										<div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="jwt_bypass_enabled" <?php checked( $bypass_enabled, true ); ?>><label class="form-check-label" for="jwt_bypass_enabled"><?php esc_html_e( 'JWT / Auth Bypass for listed paths', 'jwt-console' ); ?></label></div>
+										<div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="jwt_preserve_other_jwt_flows" <?php checked( $preserve_flows, true ); ?>><label class="form-check-label" for="jwt_preserve_other_jwt_flows"><?php esc_html_e( 'Preserve other JWT flows (do not clear other plugins errors)', 'jwt-console' ); ?></label></div>
+										<div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" id="jwt_debug_logging" <?php checked( $jwt_debug_log, true ); ?>><label class="form-check-label" for="jwt_debug_logging"><?php esc_html_e( 'JWT debug logging (route + decision only, never tokens)', 'jwt-console' ); ?></label></div>
+									</div>
+									<div class="col-md-6">
+											<label for="jwt_bypass_paths" class="form-label fw-semibold"><?php esc_html_e( 'Bypassed Paths', 'jwt-console' ); ?></label>
+											<textarea class="form-control font-monospace" id="jwt_bypass_paths" rows="4" placeholder="/wp-json/easy-mcp-ai/"><?php echo esc_textarea( implode( "\n", $bypass_paths ) ); ?></textarea>
+											<div class="form-text"><?php esc_html_e( 'One path prefix per line. Default: /wp-json/easy-mcp-ai/', 'jwt-console' ); ?></div>
+									</div>
+									<div class="col-md-4">
 											<label for="jwt_whitelisted_routes" class="form-label fw-semibold"><?php esc_html_e( 'Always-public routes (bypass auth)', 'jwt-console' ); ?></label>
 											<textarea class="form-control font-monospace" id="jwt_whitelisted_routes" rows="5" placeholder="/jwt-auth/v1/token&#10;/wp/v2/posts"><?php echo esc_textarea( implode( "\n", $whitelist_arr ) ); ?></textarea>
 											<div class="form-text"><?php esc_html_e( 'One route per line. Wildcards supported, e.g. /wp/v2/*.', 'jwt-console' ); ?></div>
@@ -1709,6 +1730,11 @@ define( 'JWT_AUTH_CORS_ENABLE', true );</pre>
 			whitelisted_routes:         lines('jwt_whitelisted_routes'),
 			protected_routes:           lines('jwt_protected_routes'),
 			disabled_endpoints:         lines('jwt_disabled_endpoints'),
+			sitewide_jwt_enabled:       checked('jwt_sitewide_jwt_enabled'),
+			jwt_bypass_enabled:         checked('jwt_bypass_enabled'),
+			jwt_bypass_paths:           lines('jwt_bypass_paths'),
+			preserve_other_jwt_flows:   checked('jwt_preserve_other_jwt_flows'),
+			jwt_debug_logging:          checked('jwt_debug_logging'),
 			rate_limit_enabled:         checked('jwt_rate_limit_enabled'),
 			rate_limit_requests:        num('jwt_rate_limit_requests'),
 			rate_limit_window:          num('jwt_rate_limit_window'),

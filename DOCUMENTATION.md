@@ -1,6 +1,6 @@
 # JWT Console — Developer Documentation
 
-> **Version:** 1.3.3 | **License:** MIT | **PHP:** 8.0+ | **WordPress:** 5.0+
+> **Version:** 2.2.0 | **License:** MIT | **PHP:** 8.0+ | **WordPress:** 5.0+
 
 ## Table of Contents
 

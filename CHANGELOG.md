@@ -2,6 +2,18 @@
 
 All notable changes to JWT Authenticator are documented in this file.
 
+## [2.2.0] - 2026-12-21
+
+### Fixed
+- `jwt_auth_invalid_token` ("Wrong number of segments") 403 no longer blocks bypassed routes such as `POST /wp-json/easy-mcp-ai/v1/mcp` when the bearer token is an opaque/OAuth2 token meant for another plugin. Bypass only skips JWT Console's own rejection; the downstream plugin's authentication still applies, and valid JWT Console tokens still authenticate.
+
+### Added
+- Dashboard toggles: **Site-Wide JWT Authority**, **JWT / Auth Bypass** with configurable **Bypassed Paths** (default `/wp-json/easy-mcp-ai/`), **Preserve other JWT flows**, and **JWT debug logging** (route + decision only, never tokens), with a status indicator for `/wp-json/easy-mcp-ai/v1/mcp`.
+- Non-destructive coexistence: other plugins' authentication errors are preserved by default; CORS `OPTIONS` preflight is never rejected by the JWT guard.
+
+### Changed
+- Unified version numbers (plugin header, readme stable tag, core, docs) at 2.2.0.
+
 ## [1.3.3] - 2026-11-24
 
 ### Initial Repository Release
